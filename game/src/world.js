@@ -341,7 +341,8 @@ export function step(state, input, dt) {
   if (state.dayTime >= DAY_LENGTH) { endDay(state); return; }
 
   const season = seasonOf(state);
-  for (const plot of state.plots) {
+  for (let i = 0; i < state.plots.length; i += 1) {
+    const plot = state.plots[i];
     // Soil dries; dry soil stalls growth.
     plot.moisture = Math.max(0, plot.moisture - GROWTH.dryPerSec * season.dryRate * dt);
     if (plot.crop && plot.growth < 1) {
@@ -354,15 +355,17 @@ export function step(state, input, dt) {
     if (plot.pest) {
       plot.pest.t += dt;
       if (plot.pest.t > GROWTH.pestEatSecs) {
-        const r = plotRect(state.plots.indexOf(plot));
+        const r = plotRect(i);
         floater(state, r.x + GRID.plotW / 2, r.y + 16, 'DIMAKAN ULAT!', COLORS.danger);
         plot.crop = null;
         plot.growth = 0;
         plot.pest = null;
       }
     }
-    // Weeds sprout; pests arrive on planted plots.
-    if (!plot.weed && state.rng() < GROWTH.weedChance * dt) plot.weed = true;
+    // Weeds sprout only on planted beds: a weed on an empty bed has no
+    // gameplay effect, so it must not spawn there. Pests arrive on planted
+    // plots only (unchanged).
+    if (plot.crop && !plot.weed && state.rng() < GROWTH.weedChance * dt) plot.weed = true;
     if (plot.crop && !plot.pest && state.rng() < GROWTH.pestChance * dt) {
       plot.pest = { t: 0 };
     }

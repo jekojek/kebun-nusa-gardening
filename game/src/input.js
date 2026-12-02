@@ -27,6 +27,7 @@ export function createInput(canvas) {
   });
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return; // primary button only: left click / touch / pen
     const p = toView(e.clientX, e.clientY);
     state.mouseX = p.x;
     state.mouseY = p.y;
@@ -49,6 +50,15 @@ export function createInput(canvas) {
       e.preventDefault();
     }
   });
+
+  // A queued key must not fire after the window loses focus (alt-tab, click
+  // outside): clear the queued keys on blur / hide.
+  function clearQueued() {
+    state.keys.length = 0;
+    state.clicks.length = 0;
+  }
+  window.addEventListener('blur', clearQueued);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearQueued(); });
 
   return state;
 }
